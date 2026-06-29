@@ -1,0 +1,9 @@
+#!/usr/bin/env node
+import { auditImages, formatReport, readText } from '../src/index.js';
+function help(){return `image-alt-doctor\n\nAudit HTML images for alt text, lazy loading, dimensions, responsive sources, and accessibility issues.\n\nUsage:\n  image-alt-doctor <file.html|-> [options]\n\nOptions:\n  --profile <generic|article|landing|ecommerce> Image context profile (default: generic)\n  --format <text|json|markdown>                 Output format (default: text)\n  --fail-on-error                               Exit non-zero when errors are found\n  --fail-on-warning                             Exit non-zero when any issue is found\n  -h, --help                                    Show help\n\nExamples:\n  image-alt-doctor page.html --profile article\n  image-alt-doctor product.html --profile ecommerce --format markdown\n  cat index.html | image-alt-doctor - --fail-on-error\n`;}
+const args=process.argv.slice(2); if(args.includes('-h')||args.includes('--help')||!args.length){process.stdout.write(help());process.exit(0)}
+let file=null, profile='generic', format='text', failError=false, failWarning=false;
+for(let i=0;i<args.length;i++){const a=args[i]; if(a==='--profile')profile=args[++i]||profile; else if(a==='--format')format=args[++i]||format; else if(a==='--fail-on-error')failError=true; else if(a==='--fail-on-warning')failWarning=true; else if(!a.startsWith('-')&&!file)file=a; else {console.error(`Unknown option: ${a}`);process.exit(2)}}
+if(!['generic','article','landing','ecommerce'].includes(profile)){console.error('Invalid --profile');process.exit(2)}
+if(!['text','json','markdown'].includes(format)){console.error('Invalid --format');process.exit(2)}
+try{const report=auditImages(readText(file),{profile}); process.stdout.write(formatReport(report,format)); if((failError&&report.summary.errors)||(failWarning&&report.summary.issues))process.exit(1)}catch(e){console.error(`image-alt-doctor: ${e.message}`);process.exit(1)}
